@@ -10,29 +10,95 @@ import XCTest
 
 final class MarkdownConverterTests: XCTestCase {
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    private var parser: MarkdownParser!
+
+    override func setUp() {
+        parser = MarkdownParser()
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    // MARK: - H1 Heading
+
+    func testConvertH1Heading() {
+        let result = parser.convert("# My Title")
+        XCTAssertEqual(result, "<h1>My Title</h1>")
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
-        // XCTest Documentation
-        // https://developer.apple.com/documentation/xctest
+    // MARK: - H2 Heading
+
+    func testConvertH2Heading() {
+        let result = parser.convert("## My Subtitle")
+        XCTAssertEqual(result, "<h2>My Subtitle</h2>")
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
-        }
+    // MARK: - Bold
+
+    func testConvertBoldText() {
+        let result = parser.convert("**bold text**")
+        XCTAssertEqual(result, "<p><strong>bold text</strong></p>")
     }
 
+    // MARK: - Italics
+
+    func testConvertItalicText() {
+        let result = parser.convert("*italic text*")
+        XCTAssertEqual(result, "<p><em>italic text</em></p>")
+    }
+
+    // MARK: - Unordered List
+
+    func testConvertUnorderedList() {
+        let result = parser.convert("* Item 1\n* Item 2")
+        XCTAssertEqual(result, "<ul>\n<li>Item 1</li>\n<li>Item 2</li>\n</ul>")
+    }
+
+    // MARK: - Heading Followed by List (Acceptance Test)
+
+    func testConvertHeadingFollowedByList() {
+        let input = "# My Title\n* Item 1\n* Item 2"
+        let expected = "<h1>My Title</h1>\n<ul>\n<li>Item 1</li>\n<li>Item 2</li>\n</ul>"
+        XCTAssertEqual(parser.convert(input), expected)
+    }
+
+    // MARK: - Bold Inside Heading
+
+    func testConvertBoldInsideHeading() {
+        let result = parser.convert("# **Bold Title**")
+        XCTAssertEqual(result, "<h1><strong>Bold Title</strong></h1>")
+    }
+
+    // MARK: - Italic Inside List Item
+
+    func testConvertItalicInsideListItem() {
+        let result = parser.convert("* *italic item*")
+        XCTAssertEqual(result, "<ul>\n<li><em>italic item</em></li>\n</ul>")
+    }
+
+    // MARK: - Mixed Bold and Italic
+
+    func testConvertMixedBoldAndItalic() {
+        let result = parser.convert("This is **bold** and *italic* text")
+        XCTAssertEqual(result, "<p>This is <strong>bold</strong> and <em>italic</em> text</p>")
+    }
+
+    // MARK: - Empty Input
+
+    func testEmptyInputProducesEmptyOutput() {
+        let result = parser.convert("")
+        XCTAssertEqual(result, "")
+    }
+
+    // MARK: - Multiple Paragraphs
+
+    func testPlainTextWrappedInParagraph() {
+        let result = parser.convert("Hello world")
+        XCTAssertEqual(result, "<p>Hello world</p>")
+    }
+
+    // MARK: - List Closes Before Next Element
+
+    func testListClosesBeforeHeading() {
+        let input = "* Item 1\n# Title"
+        let expected = "<ul>\n<li>Item 1</li>\n</ul>\n<h1>Title</h1>"
+        XCTAssertEqual(parser.convert(input), expected)
+    }
 }

@@ -6,56 +6,52 @@
 //
 
 import SwiftUI
-import SwiftData
 
+/// The main view for the Markdown Converter app.
+/// Provides a vertical layout with a Markdown input area, a convert button, and an HTML output area.
+/// Responsive to all screen sizes.
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var markdown: String = ""
+    @State private var htmlOutput: String = ""
+    private let service = MarkdownService()
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
+        VStack(spacing: 12) {
+            VStack(alignment: .leading) {
+                Text("Markdown")
+                    .font(.headline)
+                TextEditor(text: $markdown)
+                    .font(.system(.body, design: .monospaced))
+                    .frame(maxWidth: .infinity)
+                    .padding(4)
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
-        }
-    }
+            .frame(maxHeight: .infinity)
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            Button("Convert to HTML") {
+                htmlOutput = service.convertToHTML(markdown)
             }
+            .buttonStyle(.borderedProminent)
+
+            VStack(alignment: .leading) {
+                Text("HTML Output")
+                    .font(.headline)
+                ScrollView {
+                    Text(htmlOutput)
+                        .font(.system(.body, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .padding(8)
+                }
+            }
+            .frame(maxHeight: .infinity)
         }
+        .padding()
+        .frame(minWidth: 300, idealWidth: 600, maxWidth: .infinity,
+               minHeight: 300, idealHeight: 600, maxHeight: .infinity)
+        .frame(minWidth: 500, minHeight: 500)
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
 }
